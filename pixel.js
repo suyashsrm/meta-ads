@@ -7,7 +7,6 @@
   document,'script','https://connect.facebook.net/en_US/fbevents.js');
   fbq('init', C.PIXEL_ID);
   fbq('track', 'PageView');
-
   var logEl;
   function log(msg) {
     if (!logEl) logEl = document.getElementById('event-log');
@@ -15,8 +14,7 @@
     console.log('[DEMO PIXEL]', line);
     if (logEl) { var li = document.createElement('li'); li.textContent = line; logEl.appendChild(li); }
   }
-  function uid(name) { return name + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8); }
-
+  function uid(name) { return name.replace(/\s+/g, '_') + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8); }
   // items: [{p: product, qty: n}]
   function payload(items) {
     var value = 0, n = 0;
@@ -35,11 +33,35 @@
       currency: C.CURRENCY
     };
   }
+  function describe(data) {
+    return (data && data.content_ids ? data.content_ids.join(',') : '') +
+      (data && data.value != null ? '  value=' + data.value + ' ' + data.currency : '');
+  }
+  // Standard events -> fbq('track')
   function track(name, data) {
     var eid = uid(name);
     fbq('track', name, data || {}, { eventID: eid });
-    log(name + '  ' + (data && data.content_ids ? data.content_ids.join(',') : '') +
-        (data && data.value != null ? '  value=' + data.value + ' ' + data.currency : '') + '  eventID=' + eid);
+    log(name + '  ' + describe(data) + '  eventID=' + eid);
   }
-  window.DemoPixel = { track: track, payload: payload, log: log };
+  // Custom pixel events -> fbq('trackCustom') (NOT a custom conversion)
+  function trackCustom(name, data) {
+    name = name || C.CUSTOM_EVENT_NAME;
+    if (name.length > 50) { log('[custom] ERROR: event name exceeds 50 chars: ' + name); return; }
+    var eid = uid(name);
+    fbq('trackCustom', name, data || {}, { eventID: eid });
+    log('[custom] ' + name + '  ' + describe(data) + '  eventID=' + eid);
+  }
+  window.DemoPixel = { track: track, trackCustom: trackCustom, payload: payload, log: log };
+
+  // ---- Fire the custom event on EVERY page load (all pages include pixel.js) ----
+  function pageLoadCustomEvent() {
+    var data = { page: document.body ? document.body.getAttribute('data-page') : '', page_path: location.pathname };
+    // On the product page, attach the viewed product so product-level breakdowns can also be checked
+    var id = new URLSearchParams(location.search).get('id');
+    var prod = id && window.PRODUCTS ? window.PRODUCTS.filter(function (x) { return x.id === id; })[0] : null;
+    if (prod) { var pl = payload([{ p: prod, qty: 1 }]); for (var k in pl) data[k] = pl[k]; }
+    trackCustom(C.CUSTOM_EVENT_NAME, data);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pageLoadCustomEvent);
+  else pageLoadCustomEvent();
 })();
