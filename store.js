@@ -7,7 +7,6 @@
     return p.sale ? '<s>' + money(p.price) + '</s> <b>' + money(p.sale) + '</b>' : '<b>' + money(p.price) + '</b>';
   }
   var page = document.body.getAttribute('data-page');
-
   // ---------- Home ----------
   if (page === 'home') {
     document.getElementById('grid').innerHTML = P.map(function (p) {
@@ -26,9 +25,11 @@
     });
     document.getElementById('lead-btn').addEventListener('click', function () { DP.track('Lead', { currency: C.CURRENCY, value: 0 }); });
     document.getElementById('reg-btn').addEventListener('click', function () { DP.track('CompleteRegistration', { currency: C.CURRENCY, value: 0, status: true }); });
+    document.getElementById('contact-btn').addEventListener('click', function () {
+      DP.trackCustom(C.CUSTOM_EVENT_NAME, { form: 'contact_us', currency: C.CURRENCY, value: 0 });
+    });
     return;
   }
-
   // ---------- Product page (ad landing) ----------
   if (page === 'product') {
     var p = find(q.get('id'));
@@ -40,7 +41,6 @@
     var buyIds = (q.get('buy') || '').split(',').filter(Boolean);
     var buyItems = buyIds.length ? buyIds.map(find).filter(Boolean).map(function (b) { return { p: b, qty: qty }; }) : [{ p: p, qty: qty }];
     if (!buyItems.length) buyItems = [{ p: p, qty: qty }];
-
     box.innerHTML = '<img src="' + p.image + '" alt=""><div><h1>' + p.title + '</h1>' +
       '<p>' + p.brand + ' · ' + p.category + ' · group <code>' + p.group + '</code> · <code>' + p.label0 + '</code></p>' +
       '<p class="price">' + priceHtml(p) + '</p>' +
@@ -49,11 +49,12 @@
       '<button type="button" data-ev="AddToCart">Add to cart</button>' +
       '<button type="button" data-ev="InitiateCheckout">Checkout</button>' +
       '<button type="button" data-ev="AddPaymentInfo">Add payment</button>' +
-      '<button type="button" data-ev="Purchase">Buy (demo)</button></div></div>';
-
+      '<button type="button" data-ev="Purchase">Buy (demo)</button>' +
+      '<button type="button" data-custom="1">Contact us (custom event)</button></div></div>';
     var view = DP.payload([{ p: p, qty: 1 }]);
     var cart = DP.payload([{ p: p, qty: qty }]);
     var order = DP.payload(buyItems);
+    var contact = DP.payload([{ p: p, qty: 1 }]); contact.form = 'contact_us';
     var plans = {
       none: [],
       view: [['ViewContent', view]],
@@ -63,10 +64,11 @@
     };
     var plan = plans[mode] || plans.full;
     plan.forEach(function (step, i) { setTimeout(function () { DP.track(step[0], step[1]); }, i * C.STEP_DELAY_MS); });
-    if (!plan.length) DP.log('mode=none: no auto events (PageView only)');
-
+    if (!plan.length) DP.log('mode=none: no funnel events (PageView + custom event only)');
     box.addEventListener('click', function (e) {
-      var ev = e.target.getAttribute && e.target.getAttribute('data-ev');
+      if (!e.target.getAttribute) return;
+      if (e.target.getAttribute('data-custom')) { DP.trackCustom(C.CUSTOM_EVENT_NAME, contact); return; }
+      var ev = e.target.getAttribute('data-ev');
       if (!ev) return;
       DP.track(ev, ev === 'AddToCart' ? cart : order);
     });
