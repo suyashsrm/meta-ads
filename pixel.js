@@ -1,10 +1,12 @@
 (function () {
   var C = window.DEMO_CONFIG;
+  if (!C.CUSTOM_EVENT_NAME) C.CUSTOM_EVENT_NAME = 'Contact Us Form Submission'; // fallback if config.js is old
   !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
   n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
   n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
   t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
   document,'script','https://connect.facebook.net/en_US/fbevents.js');
+  var PIXEL_JS_VERSION = 'v4-pageload-custom';
   fbq('init', C.PIXEL_ID);
   fbq('track', 'PageView');
   var logEl;
@@ -52,9 +54,9 @@
     log('[custom] ' + name + '  ' + describe(data) + '  eventID=' + eid);
   }
   window.DemoPixel = { track: track, trackCustom: trackCustom, payload: payload, log: log };
-
   // ---- Fire the custom event on EVERY page load (all pages include pixel.js) ----
   function pageLoadCustomEvent() {
+    log('pixel.js ' + PIXEL_JS_VERSION + ' loaded');
     var data = { page: document.body ? document.body.getAttribute('data-page') : '', page_path: location.pathname };
     // On the product page, attach the viewed product so product-level breakdowns can also be checked
     var id = new URLSearchParams(location.search).get('id');
