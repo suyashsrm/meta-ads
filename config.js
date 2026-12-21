@@ -4,7 +4,6 @@ window.DEMO_CONFIG = {
   CURRENCY: "INR",             // must match catalog price currency
   DEFAULT_MODE: "full",        // mode used when an ad click lands with no ?mode= (catalog links have none)
   STEP_DELAY_MS: 1500,         // gap between auto-fired funnel events
-  CUSTOM_EVENT_NAME: "Contact Us Form Submission", // custom pixel event (fbq trackCustom), fired on every page load; max 50 chars
+  CUSTOM_EVENT_NAME: "SPR Test Contact Event", // custom pixel event (fbq trackCustom), fired on every page load; max 50 chars
   TEST_EVENT_CODE: ""          // optional: only used by the CAPI script, not the browser pixel
 };
-
